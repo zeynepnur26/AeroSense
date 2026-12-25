@@ -1,13 +1,1142 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=./AeroSense/web/index.html">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AeroSense</title>
-  <script>location.replace("./AeroSense/web/index.html");</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroSense</title>
+<meta name="claude:search" content="AeroSense, model uçak kanadı için web tabanlı yapısal sağlık izleme ve dijital ikiz panelidir. Kullanıcı iki ivmeölçer ve bir yük hücresinden gelen verileri canlı izler, kanat şeması üzerinde sensör durumlarını görür, frekans spektrumunu inceler, kalibrasyon yapar ve kayıtları CSV olarak alır. Alüminyum zeminli, turuncu vurgulu bir ölçüm cihazı ekranına benzer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#e9eaec,#141517);
+  --card:light-dark(#ffffff,#1d1f22);
+  --ink:light-dark(#111214,#eceef0);
+  --mut:light-dark(#5d6168,#9aa0a8);
+  --line:light-dark(#d4d6da,#2c2f34);
+  --acc:#ff4f00;
+  --c2:light-dark(#8a9099,#7b828c);
+  --ok:#17a34a;--warn:#e8a400;--bad:#e5262a;
+  --f:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --m:"Geist Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow-x:clip}
+h2{font-size:17px;font-weight:600;margin:0}
+h3{font-size:14px;font-weight:600;margin:18px 0 8px}
+p{margin:6px 0 12px}
+.muted{color:var(--mut);font-size:14px}.small{font-size:13px}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px clamp(12px,3vw,28px);background:var(--ink);color:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;color:var(--bg)}
+.brand b{display:block;font-size:20px;letter-spacing:-.01em;line-height:1.1}
+.brand span{font-size:13px;opacity:.7}
+.tabs{display:flex;gap:2px;overflow-x:auto;flex:1 1 380px}
+.tabs a{flex:none;color:inherit;text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px;opacity:.75}
+.tabs a:hover{opacity:1;background:color-mix(in srgb,var(--bg) 10%,transparent)}
+.tabs a.on{opacity:1;box-shadow:inset 0 -3px 0 var(--acc)}
+.ctl{display:flex;gap:8px;align-items:center;margin-left:auto}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:6px 12px;border-radius:99px;background:color-mix(in srgb,var(--bg) 12%,transparent)}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+.pill.live i{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)}
+.pill.err i{background:var(--bad)}
+.top .btn{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 35%,transparent)}
+.btn{min-height:44px;padding:8px 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.rec i{width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.btn.rec.on{background:var(--acc);border-color:var(--acc)}
+.btn.rec.on i{background:#fff;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.2}}
+.lnk{background:none;border:0;color:var(--mut);cursor:pointer;min-height:36px;font-size:14px}
+.lnk:hover{color:var(--acc)}
+
+main{max-width:1320px;margin:0 auto;padding:16px clamp(12px,3vw,28px) 48px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border-radius:14px;padding:18px;margin-bottom:16px;border:1px solid var(--line)}
+.cardh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.grid2>.card{margin:0}.grid2+.card,.grid2{margin-bottom:16px}
+.mt{margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.row.end{justify-content:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+select,input:not([type=checkbox]):not([type=radio]){min-height:44px;font-size:16px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+
+.simbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:16px}
+.simbar .lbl{font-size:14px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{min-height:40px;border:0;background:none;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:15px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.tog{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
+
+.livegrid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.livegrid .card{margin:0}
+@media(max-width:900px){.livegrid{grid-template-columns:minmax(0,1fr)}}
+.twin{display:flex;flex-direction:column}
+#wing{width:100%;height:auto;display:block}
+.twin .legend{margin-top:auto;padding-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend .ok{background:var(--ok)}.legend .warn{background:var(--warn)}.legend .bad{background:var(--bad)}
+
+.state .big{font-size:clamp(32px,4.2vw,46px);font-weight:700;line-height:1.05;margin:6px 0 4px;letter-spacing:-.02em}
+.state.s0 .big{color:var(--ok)}.state.s1 .big,.state.s3 .big{color:var(--warn)}.state.s2 .big{color:var(--bad)}
+.conf{font-size:14px;color:var(--mut);margin-bottom:14px}
+.probs .r,.models .r,.bars .r{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;margin:7px 0}
+.bar{height:10px;background:color-mix(in srgb,var(--mut) 18%,transparent);border-radius:6px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--ink);border-radius:6px;transition:width .3s}
+.probs .r.sel .bar b{background:var(--acc)}
+.probs .r.sel span{font-weight:600}
+.r em{font-style:normal;text-align:right;font-family:var(--m);font-size:13px}
+.models .r{grid-template-columns:9.5em minmax(0,1fr) 3.4em}
+.models .tag{font-size:13px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--mut) 15%,transparent);justify-self:start}
+.bars .r{grid-template-columns:11em minmax(0,1fr) 4.6em}
+.bars .r.best .bar b{background:var(--acc)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:16px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi b{display:block;font-size:30px;font-weight:600;font-family:var(--m);letter-spacing:-.02em;margin:2px 0}
+.kpi small{font-size:13px;color:var(--mut)}
+.kpi small.up{color:var(--bad)}.kpi small.dn{color:#2f6fe0}
+canvas{width:100%;display:block}
+
+.log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:14px}
+.log li{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.log time{font-family:var(--m);color:var(--mut);font-size:13px}
+.log .b{color:var(--bad);font-weight:600}.log .w{color:var(--warn);font-weight:600}.log .g{color:var(--ok);font-weight:600}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.n{font-family:var(--m);text-align:right}
+.cm td{text-align:center;font-family:var(--m)}
+.cm th{text-align:center}
+.cm td.d{font-weight:700}
+.chip{display:inline-block;padding:2px 9px;border-radius:6px;font-size:13px;font-weight:600}
+.chip.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:light-dark(#8a6100,var(--warn))}
+.chip.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+
+.steps{margin:0;padding-left:22px}
+.steps li{padding:6px 0 14px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.steps li:last-child{border:0}
+.steps p{font-size:14px;color:var(--mut);margin:4px 0 8px}
+.res{display:block;font-family:var(--m);font-size:13px;margin-top:6px}
+.prog{height:28px;background:color-mix(in srgb,var(--mut) 15%,transparent);border-radius:8px;position:relative;overflow:hidden}
+.prog div{height:100%;width:0;background:var(--acc)}
+.prog span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.kv div{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--mut) 9%,transparent)}
+.kv span{display:block;font-size:13px;color:var(--mut)}
+.kv b{font-family:var(--m);font-weight:500}
+
+.opts{display:grid;gap:8px;margin-bottom:14px}
+.opts label{flex-direction:row;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;color:var(--ink)}
+.opts label:has(input:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.opts input{margin-top:3px;width:18px;height:18px;accent-color:var(--acc)}
+.opts b{display:block;font-size:15px}
+.opts span{font-size:14px;color:var(--mut)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-bottom:14px}
+.file{cursor:pointer}
+
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;z-index:20;padding:16px}
+.modal[hidden]{display:none}
+.modal form{width:min(420px,100%);display:grid;gap:12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-size:15px;transition:transform .25s;z-index:30;max-width:90vw}
+.toast.on{transform:translateX(-50%)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:8px}.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+
+</style>
 </head>
 <body>
-  <p><a href="./AeroSense/web/index.html">AeroSense</a> sayfasına yönlendiriliyorsunuz...</p>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><path d="M3 24 L22 14 L37 15 L37 18 L22 20 Z" fill="currentColor"/><circle cx="14" cy="19" r="2.6" fill="var(--acc)"/><circle cx="30" cy="16.5" r="2.6" fill="var(--acc)"/><path d="M3 30 Q14 26 20 30 T37 29" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>
+    <div><b>AeroSense</b><span>Kanat yapısal sağlık izleme</span></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a href="#izleme" data-v="izleme">Canlı izleme</a>
+    <a href="#spektrum" data-v="spektrum">Spektrum</a>
+    <a href="#analiz" data-v="analiz">Model analizi</a>
+    <a href="#kalibrasyon" data-v="kalibrasyon">Kalibrasyon</a>
+    <a href="#kayitlar" data-v="kayitlar">Kayıtlar</a>
+    <a href="#ayarlar" data-v="ayarlar">Ayarlar</a>
+  </nav>
+  <div class="ctl">
+    <span class="pill" id="srcPill"><i></i><span id="srcTxt">Simülasyon</span></span>
+    <button id="btnRun" class="btn">Durdur</button>
+    <button id="btnRec" class="btn rec"><i></i><span>Kaydet</span></button>
+  </div>
+</header>
+
+<main>
+<!-- CANLI İZLEME -->
+<section class="view" id="v-izleme">
+  <div class="simbar" id="simbar">
+    <span class="lbl">Simülasyon senaryosu</span>
+    <div class="seg" id="scen"></div>
+    <label class="tog"><input type="checkbox" id="exc" checked> Titreşim uyarımı</label>
+  </div>
+  <div class="livegrid">
+    <div class="card twin">
+      <div class="cardh"><h2>Dijital ikiz</h2><span class="muted" id="twinInfo">Üstten görünüm · açıklık 80 cm</span></div>
+      <svg id="wing" viewBox="0 0 900 350" role="img" aria-label="Kanat dijital ikizi"></svg>
+      <div class="legend"><span><i class="ok"></i>Normal</span><span><i class="warn"></i>Sınır sapma</span><span><i class="bad"></i>Yapısal değişiklik</span></div>
+    </div>
+    <div class="card state" id="stateCard">
+      <span class="muted">Sensör birleştirme kararı</span>
+      <div class="big" id="stName">Sağlam</div>
+      <div class="conf"><span id="stConf">%0</span> güven · <span id="stSince">—</span></div>
+      <div id="probs" class="probs"></div>
+      <h3>Sensör bazlı tahminler</h3>
+      <div id="models" class="models"></div>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <div class="cardh"><h2>Zaman serisi</h2><span class="muted">Son 6 saniye · 100 Hz</span></div>
+    <canvas id="ts" height="330"></canvas>
+  </div>
+  <div class="card">
+    <div class="cardh"><h2>Olay günlüğü</h2><button class="lnk" id="clrLog">Temizle</button></div>
+    <ol id="log" class="log"></ol>
+  </div>
+</section>
+
+<!-- SPEKTRUM -->
+<section class="view" id="v-spektrum">
+  <div class="grid2">
+    <div class="card">
+      <div class="cardh"><h2>Güç spektrumu</h2><span class="muted">FFT · 512 nokta · Hann penceresi</span></div>
+      <canvas id="fft" height="320"></canvas>
+      <div class="legend"><span><i style="background:var(--ink)"></i>İvmeölçer-2 (uç)</span><span><i style="background:var(--c2)"></i>İvmeölçer-1 (iç)</span><span><i style="background:var(--acc)"></i>Baskın tepe</span></div>
+    </div>
+    <div class="card">
+      <div class="cardh"><h2>Baskın frekans eğilimi</h2><span class="muted">Son 60 pencere</span></div>
+      <canvas id="ftrend" height="320"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardh"><h2>Öznitelikler ve referans karşılaştırması</h2><span class="muted">1 s pencere</span></div>
+    <div class="scroll"><table id="featTbl"></table></div>
+  </div>
+</section>
+
+<!-- ANALİZ -->
+<section class="view" id="v-analiz">
+  <div class="card">
+    <div class="cardh"><h2>Tek sensör ve sensör birleştirme karşılaştırması</h2></div>
+    <p class="muted">Seçilen veri kaynağındaki her 1 saniyelik pencere dört modelle ayrı ayrı sınıflandırılır. Sonuçlar doğruluk, makro F1 ve karışıklık matrisi olarak gösterilir.</p>
+    <div class="row">
+      <label>Veri kaynağı
+        <select id="anSrc"><option value="sim">Simülasyon verisi (sınıf başına 50 pencere)</option><option value="rec">Etiketli kayıtlar</option></select>
+      </label>
+      <label>Matris modeli
+        <select id="anModel"><option value="3">Sensör birleştirme</option><option value="0">Yalnızca ivmeölçer-1</option><option value="1">Yalnızca ivmeölçer-2</option><option value="2">Yalnızca yük hücresi</option></select>
+      </label>
+      <button class="btn pri" id="anRun">Analizi çalıştır</button>
+    </div>
+    <div class="grid2 mt">
+      <div><h3>Model doğrulukları</h3><div id="anBars" class="bars"><p class="muted">Henüz analiz yapılmadı.</p></div></div>
+      <div><h3 id="cmTitle">Karışıklık matrisi</h3><div class="scroll"><table id="cm" class="cm"></table></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardh"><h2>Öznitelik uzayı</h2><span class="muted">Yatay: İvmeölçer-2 baskın frekans · Dikey: kök yük farkı ΔF</span></div>
+    <canvas id="sc" height="320"></canvas>
+    <div class="lg"><span><i style="background:var(--ok)"></i>Sağlam</span><span><i style="background:var(--ink)"></i>Ara parça</span><span><i style="background:var(--bad)"></i>Gevşek bağlantı</span><span><i style="background:var(--acc)"></i>Ek kütle</span></div>
+  </div>
+</section>
+
+<!-- KALİBRASYON -->
+<section class="view" id="v-kalibrasyon">
+  <div class="grid2">
+    <div class="card">
+      <div class="cardh"><h2>Kalibrasyon adımları</h2></div>
+      <ol class="steps" id="calSteps">
+        <li><b>Sıfır ofset</b><p>Titreşim kaynağı kapalıyken iki ivmeölçerin eksen sapmasını 10 saniyelik durgun ölçümle sıfırlar.</p><button class="btn" data-cal="zero">Ofseti ölç</button><span class="res" id="cr-zero"></span></li>
+        <li><b>Dara</b><p>Kanat boşta iken yük hücresinin dara değerini alır.</p><button class="btn" data-cal="tare">Dara al</button><span class="res" id="cr-tare"></span></li>
+        <li><b>Bilinen kütle doğrulama</b><p>Standart kütleyi yerleştirin ve değerini girin. Ölçek katsayısı hesaplanır.</p><div class="row"><select id="calMass"><option>50</option><option>100</option><option>200</option></select><span>g</span><button class="btn" data-cal="span">Doğrula</button></div><span class="res" id="cr-span"></span></li>
+        <li><b>İvmeölçer eşleştirme</b><p>İki sensörü aynı noktaya yan yana bağlayın. Aynı uyarım altındaki sapma yüzdesi ölçülür; hedef %1,5 altı.</p><button class="btn" data-cal="match">Eşleştirmeyi ölç</button><span class="res" id="cr-match"></span></li>
+      </ol>
+      <div class="prog" id="calProg" hidden><div></div><span></span></div>
+    </div>
+    <div class="card">
+      <div class="cardh"><h2>Durum profilleri</h2><button class="lnk" id="profReset">Varsayılana dön</button></div>
+      <p class="muted">Kanadı ilgili duruma getirip "Öğret" düğmesine basın. 15 saniyelik ölçümün ortalaması o durumun profili olur.</p>
+      <div class="scroll"><table id="profTbl"></table></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardh"><h2>Geçerli kalibrasyon değerleri</h2></div>
+    <div class="kv" id="calVals"></div>
+  </div>
+</section>
+
+<!-- KAYITLAR -->
+<section class="view" id="v-kayitlar">
+  <div class="card">
+    <div class="cardh"><h2>Ölçüm kayıtları</h2>
+      <label class="btn file">CSV içe aktar<input type="file" id="csvIn" accept=".csv,text/csv" hidden></label>
+    </div>
+    <div class="scroll"><table id="recTbl" class="stack"></table></div>
+    <p class="muted small">Kayıtlar bu tarayıcıda saklanır. CSV biçimi: zaman_ms, ivme1_g, ivme2_g, yuk_g.</p>
+  </div>
+</section>
+
+<!-- AYARLAR -->
+<section class="view" id="v-ayarlar">
+  <div class="grid2">
+    <div class="card">
+      <div class="cardh"><h2>Veri kaynağı</h2></div>
+      <div class="opts" id="srcOpts">
+        <label><input type="radio" name="src" value="sim" checked><span><b>Simülasyon</b>Donanım olmadan arayüzü dener.</span></label>
+        <label><input type="radio" name="src" value="serial"><span><b>USB seri port</b>ESP32 kartı USB ile bağlı. Chrome veya Edge gerekir.</span></label>
+        <label><input type="radio" name="src" value="ws"><span><b>Wi-Fi (WebSocket)</b>Kart ile aynı ağda olun.</span></label>
+      </div>
+      <div class="form">
+        <label>Baud hızı<select id="sBaud"><option>115200</option><option>230400</option><option>921600</option></select></label>
+        <label>WebSocket adresi<input id="sWs" value="ws://192.168.4.1:81/"></label>
+      </div>
+      <button class="btn pri" id="srcApply">Bağlan</button>
+      <p class="small muted" id="srcMsg"></p>
+    </div>
+    <div class="card">
+      <div class="cardh"><h2>Kanat ve sensör yerleşimi</h2></div>
+      <div class="form">
+        <label>Kanat açıklığı (cm)<input id="sSpan" type="number" value="80"></label>
+        <label>Veter uzunluğu (cm)<input id="sChord" type="number" value="18"></label>
+        <label>İvmeölçer-1 konumu (cm)<input id="sX1" type="number" value="20"></label>
+        <label>İvmeölçer-2 konumu (cm)<input id="sX2" type="number" value="65"></label>
+        <label>Örnekleme hızı (Hz)<input id="sFs" type="number" value="100"></label>
+      </div>
+      <div class="cardh mt"><h2>Uyarı eşikleri</h2></div>
+      <div class="form">
+        <label>Sarı uyarı (σ sapma)<input id="sWarn" type="number" step="0.5" value="2.5"></label>
+        <label>Kırmızı uyarı (σ sapma)<input id="sBad" type="number" step="0.5" value="4"></label>
+      </div>
+      <button class="btn pri" id="setSave">Kaydet</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="dlg" hidden>
+  <form class="card" id="dlgForm">
+    <h2>Kaydı adlandır</h2>
+    <label>Kayıt adı<input id="dlgName" required></label>
+    <label>Kanat durumu etiketi<select id="dlgLbl"></select></label>
+    <div class="row end"><button type="button" class="btn" id="dlgCancel">Vazgeç</button><button class="btn pri">Kaydet</button></div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* AeroSense - sinyal işleme yardımcıları */
+(function (g) {
+  'use strict';
+
+  // Yerinde radix-2 FFT (re, im uzunluğu 2'nin kuvveti olmalı)
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let k = 0; k < len / 2; k++) {
+          const a = i + k, b = a + len / 2;
+          const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+          const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+        }
+      }
+    }
+  }
+
+  // Tek taraflı güç spektrumu (Hann penceresi, ortalama çıkarılmış)
+  function spectrum(x, fs) {
+    const n = x.length;
+    let m = 0; for (let i = 0; i < n; i++) m += x[i]; m /= n;
+    const re = new Float64Array(n), im = new Float64Array(n);
+    for (let i = 0; i < n; i++) re[i] = (x[i] - m) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)));
+    fft(re, im);
+    const half = n / 2, p = new Float64Array(half);
+    for (let k = 0; k < half; k++) p[k] = (re[k] * re[k] + im[k] * im[k]) / n;
+    return { p, df: fs / n };
+  }
+
+  // Baskın tepe (parabolik ara değerleme ile), fmin altı yok sayılır
+  function peak(sp, fmin, fmax) {
+    const { p, df } = sp;
+    let k0 = Math.max(1, Math.ceil(fmin / df)), k1 = Math.min(p.length - 2, Math.floor(fmax / df)), best = k0;
+    for (let k = k0; k <= k1; k++) if (p[k] > p[best]) best = k;
+    const a = p[best - 1], b = p[best], c = p[best + 1], den = a - 2 * b + c;
+    const d = den ? 0.5 * (a - c) / den : 0;
+    return { f: (best + d) * df, pow: b };
+  }
+
+  function mean(x) { let s = 0; for (let i = 0; i < x.length; i++) s += x[i]; return s / x.length; }
+  function std(x) { const m = mean(x); let s = 0; for (let i = 0; i < x.length; i++) s += (x[i] - m) ** 2; return Math.sqrt(s / x.length); }
+  function mav(x) { const m = mean(x); let s = 0; for (let i = 0; i < x.length; i++) s += Math.abs(x[i] - m); return s / x.length; }
+  function p2p(x) { let lo = Infinity, hi = -Infinity; for (const v of x) { if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo; }
+
+  /* Bir pencere için öznitelik vektörü.
+     a1, a2: 1 s ivme pencereleri; a1L, a2L: frekans çözünürlüğü için uzun pencereler; ld: yük penceresi */
+  function features(a1, a2, ld, a1L, a2L, fs) {
+    const s1 = spectrum(a1L, fs), s2 = spectrum(a2L, fs);
+    return {
+      std1: std(a1), std2: std(a2), mav1: mav(a1), mav2: mav(a2), pp2: p2p(a2),
+      f1: peak(s1, 5, fs / 2.2).f, f2: peak(s2, 5, fs / 2.2).f,
+      dF: mean(ld), ldStd: std(ld)
+    };
+  }
+
+  g.DSP = { fft, spectrum, peak, mean, std, mav, p2p, features };
+})(window);
+
+</script>
+<script>
+/* AeroSense - durum profilleri, sınıflandırıcı ve simülatör */
+(function (g) {
+  'use strict';
+
+  const CLASSES = [
+    { id: 'saglam', ad: 'Sağlam', kisa: 'Sağlam' },
+    { id: 'araparca', ad: 'Ara parça', kisa: 'Ara parça' },
+    { id: 'gevsek', ad: 'Gevşek bağlantı', kisa: 'Gevşek' },
+    { id: 'kutle', ad: 'Ek kütle', kisa: 'Ek kütle' }
+  ];
+
+  const FEATS = [
+    { k: 'std1', ad: 'İvme-1 std. sapma', b: 'g', d: 3 },
+    { k: 'std2', ad: 'İvme-2 std. sapma', b: 'g', d: 3 },
+    { k: 'f1', ad: 'İvme-1 baskın frekans', b: 'Hz', d: 1 },
+    { k: 'f2', ad: 'İvme-2 baskın frekans', b: 'Hz', d: 1 },
+    { k: 'dF', ad: 'Kök yük farkı ΔF', b: 'g', d: 1 },
+    { k: 'ldStd', ad: 'Yük salınımı std.', b: 'g', d: 2 }
+  ];
+
+  // Dört model: kullanılan öznitelikler
+  const MODELS = [
+    { ad: 'Yalnızca ivmeölçer-1', kisa: 'İvmeölçer-1 (iç)', f: ['std1', 'f1'] },
+    { ad: 'Yalnızca ivmeölçer-2', kisa: 'İvmeölçer-2 (uç)', f: ['std2', 'f2'] },
+    { ad: 'Yalnızca yük hücresi', kisa: 'Yük hücresi', f: ['dF', 'ldStd'] },
+    { ad: 'Sensör birleştirme', kisa: 'Birleştirme', f: ['std1', 'std2', 'f2', 'dF', 'ldStd'] }
+  ];
+
+  // Varsayılan durum profilleri (ortalama m, yayılım s)
+  const SIG = { std1: 0.006, std2: 0.024, f1: 2.0, f2: 1.2, dF: 1.9, ldStd: 0.15 };
+  function defaultProfiles() {
+    const m = [
+      { std1: 0.042, std2: 0.118, f1: 31.8, f2: 28.4, dF: 0.0, ldStd: 0.90 },
+      { std1: 0.056, std2: 0.149, f1: 26.3, f2: 25.8, dF: 4.2, ldStd: 0.92 },
+      { std1: 0.079, std2: 0.214, f1: 22.1, f2: 22.1, dF: -2.5, ldStd: 0.98 },
+      { std1: 0.045, std2: 0.104, f1: 27.8, f2: 23.6, dF: 49.6, ldStd: 0.90 }
+    ];
+    return m.map(x => ({ m: x, s: Object.assign({}, SIG), n: 0 }));
+  }
+
+  // Gauss naive Bayes: olasılık vektörü döndürür
+  function classify(feat, profiles, keys) {
+    const ll = profiles.map(p => {
+      let s = 0;
+      for (const k of keys) {
+        const sd = Math.max(p.s[k] || SIG[k], SIG[k] * 0.5);
+        const z = (feat[k] - p.m[k]) / sd;
+        s += -0.5 * z * z - Math.log(sd);
+      }
+      return s;
+    });
+    const mx = Math.max(...ll);
+    const e = ll.map(v => Math.exp(v - mx));
+    const t = e.reduce((a, b) => a + b, 0);
+    return e.map(v => v / t);
+  }
+
+  // Bir sensör düğümünün referansa göre sapması (σ cinsinden)
+  function deviation(feat, ref, keys) {
+    let z = 0;
+    for (const k of keys) z = Math.max(z, Math.abs(feat[k] - ref.m[k]) / Math.max(ref.s[k] || SIG[k], SIG[k] * 0.5));
+    return z;
+  }
+
+  // ---- Simülatör ----
+  const SIM = [
+    { a1: 0.042, a2: 0.118, f: 28.4, dF: 0.0, ld: 0.75 },
+    { a1: 0.056, a2: 0.149, f: 25.8, dF: 4.2, ld: 0.8 },
+    { a1: 0.079, a2: 0.214, f: 22.1, dF: -2.5, ld: 0.9 },
+    { a1: 0.045, a2: 0.104, f: 23.6, dF: 49.6, ld: 0.75 }
+  ];
+  const FMOTOR = 33.0;
+
+  function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+  function Simulator(fs) {
+    this.fs = fs || 100;
+    this.cls = 0; this.exc = true;
+    this.cur = Object.assign({}, SIM[0]);
+    this.ph = 0; this.phm = 0; this.am = 1; this.fj = 0; this.t = 0; this.burst = 0; this.drift = 0;
+  }
+  Simulator.prototype.setClass = function (c, snap) { this.cls = c; if (snap) Object.assign(this.cur, SIM[c]); };
+  // Bir örnek üretir: [ivme1, ivme2, yük]
+  Simulator.prototype.next = function () {
+    const tgt = SIM[this.cls], c = this.cur, a = 1 / (this.fs * 0.8);
+    for (const k in tgt) c[k] += (tgt[k] - c[k]) * a;           // yumuşak geçiş
+    this.am += (1 - this.am) * 0.002 + gauss() * 0.010;           // genlik dalgalanması
+    this.fj += -this.fj * 0.004 + gauss() * 0.11;                 // frekans titremesi
+    this.drift += -this.drift * 0.001 + gauss() * 0.085;           // yük kayması
+    const dt = 1 / this.fs, f = c.f + this.fj;
+    this.ph += 2 * Math.PI * f * dt; this.phm += 2 * Math.PI * FMOTOR * dt; this.t += dt;
+    const e = this.exc ? 1 : 0;
+    const n1 = 0.010, n2 = 0.014;
+    const mot = 0.030;                                            // uyarım motorunun kök bölgesindeki izi
+    const s1 = Math.sqrt(Math.max(c.a1 * c.a1 - n1 * n1 - mot * mot, 0.0001)) * Math.SQRT2;
+    const s2 = Math.sqrt(Math.max(c.a2 * c.a2 - n2 * n2, 0.0001)) * Math.SQRT2;
+    let a1 = e * (s1 * this.am * Math.sin(this.ph) + mot * Math.SQRT2 * Math.sin(this.phm)) + gauss() * n1;
+    let a2 = e * (s2 * this.am * Math.sin(this.ph - 0.3) + 0.08 * s2 * Math.sin(2 * this.ph)) + gauss() * n2;
+    if (this.cls === 2 && e) {                                    // gevşek bağlantıda kökte mikro darbeler
+      if (Math.random() < 0.015) this.burst = 1;
+      this.burst *= 0.82; a1 += this.burst * 0.06 * Math.sin(2 * Math.PI * 41 * this.t);
+    }
+    const ld = (this.extraMass || 0) + c.dF + e * c.ld * Math.SQRT2 * this.am * Math.sin(this.ph + 1.2) + gauss() * 0.35 + this.drift;
+    return [a1, a2, ld];
+  };
+
+  g.Model = { CLASSES, FEATS, MODELS, SIG, defaultProfiles, classify, deviation, Simulator };
+})(window);
+
+</script>
+<script>
+/* AeroSense - veri kaynakları (simülasyon, USB seri, WebSocket, kayıt oynatma)
+   Her kaynak örnekleri [zaman_ms, ivme1_g, ivme2_g, yuk_g] dizisi olarak iletir. */
+(function (g) {
+  'use strict';
+
+  // Satır çözümleyici: "ms,ivme1,ivme2,yuk" (başlık ve hatalı satırlar atlanır)
+  function parseLine(line) {
+    const p = line.trim().split(/[,;\t ]+/);
+    if (p.length < 4) return null;
+    const v = p.slice(0, 4).map(Number);
+    return v.every(Number.isFinite) ? v : null;
+  }
+
+  class SimSource {
+    constructor(emit, status, fs) { this.emit = emit; this.status = status; this.sim = new Model.Simulator(fs); this.fs = fs; this.t = 0; this.id = 0; this.name = 'Simülasyon'; }
+    prefill(sec) { const out = []; for (let i = 0; i < sec * this.fs; i++) out.push(this.sample()); this.emit(out, true); }
+    sample() { this.t += 1000 / this.fs; return [Math.round(this.t)].concat(this.sim.next()); }
+    start() {
+      let last = performance.now(), acc = 0;
+      this.id = setInterval(() => {
+        const now = performance.now(); acc += (now - last) * this.fs / 1000; last = now;
+        const n = Math.min(Math.floor(acc), this.fs); acc -= n;
+        const out = []; for (let i = 0; i < n; i++) out.push(this.sample());
+        if (out.length) this.emit(out);
+      }, 40);
+      this.status('live', 'Simülasyon');
+    }
+    stop() { clearInterval(this.id); this.status('idle', 'Simülasyon · durdu'); }
+  }
+
+  class SerialSource {
+    constructor(emit, status, baud) { this.emit = emit; this.status = status; this.baud = baud; this.name = 'USB seri'; }
+    async start() {
+      if (!('serial' in navigator)) { this.status('err', 'Tarayıcı seri portu desteklemiyor'); throw new Error('Bu tarayıcı Web Serial desteklemiyor. Chrome veya Edge kullanın.'); }
+      this.port = this.port || await navigator.serial.requestPort();
+      await this.port.open({ baudRate: this.baud });
+      this.status('live', 'USB seri · ' + this.baud);
+      this.run = true; this.loop();
+    }
+    async loop() {
+      const dec = new TextDecoder(); let buf = '';
+      try {
+        this.reader = this.port.readable.getReader();
+        while (this.run) {
+          const { value, done } = await this.reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split(/\r?\n/); buf = lines.pop();
+          const out = []; for (const l of lines) { const v = parseLine(l); if (v) out.push(v); }
+          if (out.length) this.emit(out);
+        }
+      } catch (e) { this.status('err', 'Seri bağlantı koptu'); }
+      finally { try { this.reader.releaseLock(); } catch (e) {} }
+    }
+    async stop() { this.run = false; try { await this.reader?.cancel(); } catch (e) {} try { await this.port?.close(); } catch (e) {} this.status('idle', 'USB seri · kapalı'); }
+  }
+
+  class WsSource {
+    constructor(emit, status, url) { this.emit = emit; this.status = status; this.url = url; this.name = 'Wi-Fi'; }
+    start() {
+      return new Promise((res, rej) => {
+        let ws;
+        try { ws = new WebSocket(this.url); } catch (e) { this.status('err', 'Geçersiz adres'); return rej(e); }
+        this.ws = ws;
+        ws.onopen = () => { this.status('live', 'Wi-Fi · bağlı'); res(); };
+        ws.onerror = () => { this.status('err', 'Wi-Fi bağlantı hatası'); rej(new Error('WebSocket bağlantısı kurulamadı: ' + this.url)); };
+        ws.onclose = () => this.status('idle', 'Wi-Fi · kapalı');
+        ws.onmessage = ev => { const out = []; for (const l of String(ev.data).split(/\r?\n/)) { const v = parseLine(l); if (v) out.push(v); } if (out.length) this.emit(out); };
+      });
+    }
+    stop() { try { this.ws?.close(); } catch (e) {} }
+  }
+
+  class ReplaySource {
+    constructor(emit, status, rows, fs, title) { this.emit = emit; this.status = status; this.rows = rows; this.fs = fs; this.i = 0; this.title = title; this.name = 'Oynatma'; }
+    start() {
+      let last = performance.now(), acc = 0;
+      this.status('live', 'Oynatılıyor · ' + this.title);
+      this.id = setInterval(() => {
+        const now = performance.now(); acc += (now - last) * this.fs / 1000; last = now;
+        const n = Math.floor(acc); acc -= n;
+        const out = this.rows.slice(this.i, this.i + n); this.i += n;
+        if (out.length) this.emit(out);
+        if (this.i >= this.rows.length) { this.stop(); this.status('idle', 'Oynatma bitti'); }
+      }, 40);
+    }
+    stop() { clearInterval(this.id); }
+  }
+
+  g.Sources = { SimSource, SerialSource, WsSource, ReplaySource, parseLine };
+})(window);
+
+</script>
+<script>
+/* AeroSense - uygulama arayüzü */
+{
+'use strict';
+const $ = id => document.getElementById(id);
+const C = Model.CLASSES, M = Model.MODELS;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d) => Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '—';
+const sgn = (v, d) => (v >= 0 ? '+' : '') + fmt(v, d);
+
+// ---------- Kalıcı ayarlar ----------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('aerosense.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('aerosense.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const S = Object.assign({ span: 80, chord: 18, x1: 20, x2: 65, fs: 100, warn: 2.5, bad: 4, baud: 115200, ws: 'ws://192.168.4.1:81/', src: 'sim' }, store.get('settings', {}));
+const CAL = Object.assign({ off1: 0, off2: 0, tare: 0, scale: 1, match: null, date: null }, store.get('cal', {}));
+let PROF = store.get('profiles', null) || Model.defaultProfiles();
+let RECS = store.get('recs', []);
+
+// ---------- Veri tamponu ----------
+const N = 4096;
+const B = { t: new Float64Array(N), a1: new Float32Array(N), a2: new Float32Array(N), ld: new Float32Array(N), i: 0, n: 0 };
+function last(arr, k) { const out = new Float64Array(k); for (let j = 0; j < k; j++) out[j] = arr[(B.i - k + j + N) % N]; return out; }
+
+let src = null, running = false, sinceAn = 0;
+let feat = null, probs = [1, 0, 0, 0], modelP = [], state = 0, stateSince = Date.now(), pend = { c: 0, k: 0 };
+const fHist = [];
+let rec = null, collector = null;
+const params = new URLSearchParams(location.search);
+
+function onSamples(rows) {
+  for (const r of rows) {
+    const a1 = r[1] - CAL.off1, a2 = r[2] - CAL.off2, ld = (r[3] - CAL.tare) * CAL.scale;
+    B.t[B.i] = r[0]; B.a1[B.i] = a1; B.a2[B.i] = a2; B.ld[B.i] = ld;
+    B.i = (B.i + 1) % N; B.n = Math.min(B.n + 1, N);
+    if (rec) rec.rows.push([r[0], +a1.toFixed(5), +a2.toFixed(5), +ld.toFixed(3)]);
+    if (++sinceAn >= S.fs / 4) { sinceAn = 0; analyse(); }
+  }
+}
+
+// ---------- Analiz ----------
+function longLen() { let n = 1; while (n < S.fs * 2.5) n <<= 1; return n; }
+function analyse() {
+  const L = longLen(), W = Math.round(S.fs);
+  if (B.n < L) return;
+  const a1L = last(B.a1, L), a2L = last(B.a2, L);
+  feat = DSP.features(a1L.subarray(L - W), a2L.subarray(L - W), last(B.ld, W), a1L, a2L, S.fs);
+  modelP = M.map(m => Model.classify(feat, PROF, m.f));
+  probs = probs.map((p, i) => p * 0.55 + modelP[3][i] * 0.45);
+  fHist.push(feat.f2); if (fHist.length > 60) fHist.shift();
+  const top = probs.indexOf(Math.max(...probs));
+  if (top !== state) {
+    if (pend.c === top) pend.k++; else pend = { c: top, k: 1 };
+    if (pend.k >= 3) { const prev = state; state = top; stateSince = Date.now(); log(top === 0 ? 'g' : top === 2 ? 'b' : 'w', `Durum değişti: ${C[prev].ad} → ${C[top].ad} (%${Math.round(probs[top] * 100)})`); }
+  } else pend.k = 0;
+  if (collector) { collector.list.push(Object.assign({}, feat)); }
+}
+
+// ---------- Olay günlüğü ----------
+const LOG = [];
+function log(kind, msg) {
+  LOG.unshift({ t: new Date(), kind, msg }); if (LOG.length > 100) LOG.pop();
+  $('log').innerHTML = LOG.map(e => `<li><time>${e.t.toLocaleTimeString('tr-TR')}</time><span class="${e.kind}">${esc(e.msg)}</span></li>`).join('');
+}
+$('clrLog').onclick = () => { LOG.length = 0; $('log').innerHTML = ''; };
+let toastId = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastId); toastId = setTimeout(() => t.classList.remove('on'), 3200); }
+
+// ---------- Renkler (tema uyumlu) ----------
+const COL = {};
+function readColors() {
+  const p = document.createElement('i'); document.body.appendChild(p);
+  for (const k of ['ink', 'mut', 'line', 'acc', 'c2', 'ok', 'warn', 'bad', 'card']) { p.style.color = `var(--${k})`; COL[k] = getComputedStyle(p).color; }
+  p.remove();
+}
+
+// ---------- Görünümler ----------
+const VIEWS = ['izleme', 'spektrum', 'analiz', 'kalibrasyon', 'kayitlar', 'ayarlar'];
+let view = 'izleme';
+function route() {
+  const h = location.hash.slice(1); view = VIEWS.includes(h) ? h : 'izleme';
+  for (const v of VIEWS) $('v-' + v).classList.toggle('on', v === view);
+  for (const a of $('tabs').children) a.classList.toggle('on', a.dataset.v === view);
+  if (view === 'kalibrasyon') renderCal();
+  if (view === 'kayitlar') renderRecs();
+  if (view === 'ayarlar') renderSettings();
+  requestAnimationFrame(drawAll);
+}
+addEventListener('hashchange', route);
+
+// ---------- Dijital ikiz (SVG) ----------
+const X0 = 120, X1 = 860;
+const sx = cm => X0 + (X1 - X0) * cm / S.span;
+function buildWing() {
+  const rc = 150, tc = 92, sweep = 34, y0 = 40;
+  const le = x => y0 + sweep * (x - X0) / (X1 - X0);
+  const ch = x => rc + (tc - rc) * (x - X0) / (X1 - X0);
+  const ribs = [];
+  for (let cm = 10; cm < S.span; cm += 10) { const x = sx(cm); ribs.push(`<line x1="${x}" y1="${le(x) + 4}" x2="${x}" y2="${le(x) + ch(x) - 4}"/>`); }
+  const spar = x => le(x) + ch(x) * 0.3;
+  const node = (id, x, y, lab) => `<g id="${id}" class="node"><circle class="halo" cx="${x}" cy="${y}" r="17" fill-opacity=".18"/><circle class="dot" cx="${x}" cy="${y}" r="9" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y - 24}" text-anchor="middle" class="nl">${lab}</text></g>`;
+  const x1 = sx(S.x1), x2 = sx(S.x2), xm = sx(Math.min(70, S.span - 4));
+  const FY = 312;
+  $('wing').innerHTML = `
+  <style>
+    #wing text{font:500 13px var(--f);fill:var(--mut);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+    #wing .nl{font-weight:600;fill:var(--ink)}#wing .val{font:500 13px var(--m);fill:var(--ink)}
+    #wing .ribs line{stroke:var(--line);stroke-width:1.5}#wing .inv{fill:var(--card);stroke:none}
+  </style>
+  <rect x="34" y="${y0 - 14}" width="${X0 - 50}" height="${rc + 28}" rx="6" fill="var(--ink)" opacity=".9"/>
+  <text class="inv" transform="translate(${(34 + X0 - 16) / 2 - 4},${y0 + rc / 2 + 34}) rotate(-90)">Test standı</text>
+  <path d="M${X0} ${y0} L${X1} ${le(X1)} Q${X1 + 22} ${le(X1) + tc / 2} ${X1} ${le(X1) + tc} L${X0} ${y0 + rc} Z" fill="color-mix(in srgb,var(--mut) 14%,var(--card))" stroke="var(--ink)" stroke-width="2"/>
+  <path d="M${X0} ${y0} L${X1} ${le(X1)} Q${X1 + 22} ${le(X1) + tc / 2} ${X1} ${le(X1) + tc} L${X0} ${y0 + rc} Z" fill="url(#hg)"/>
+  <defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity="0"/><stop id="hgEnd" offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
+  <g class="ribs">${ribs.join('')}</g>
+  <line x1="${X0}" y1="${spar(X0)}" x2="${X1}" y2="${spar(X1)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5" opacity=".5"/>
+  <g transform="translate(${sx(6)},${le(sx(6)) + ch(sx(6)) * 0.74})"><rect x="-14" y="-9" width="28" height="18" rx="4" fill="var(--ink)"/><circle r="4" fill="var(--acc)"/><text y="28" text-anchor="middle">Uyarıcı</text></g>
+  <g id="massMk" opacity="0"><rect x="${xm - 13}" y="${spar(xm) + 16}" width="26" height="26" rx="4" fill="var(--acc)"/><text x="${xm}" y="${spar(xm) + 60}" text-anchor="middle" class="nl">+50 g</text></g>
+  <g id="nL" class="node"><circle class="halo" cx="${X0}" cy="${y0 + rc + 22}" r="17" fill-opacity=".18"/><circle class="dot" cx="${X0}" cy="${y0 + rc + 22}" r="9" stroke="#fff" stroke-width="2.5"/></g>
+  <text x="${X0 + 22}" y="${y0 + rc + 20}" class="nl">Yük hücresi</text>
+  <text id="vL" class="val" x="${X0 + 22}" y="${y0 + rc + 37}"></text>
+  ${node('n1', x1, spar(x1), 'İvmeölçer-1')}
+  ${node('n2', x2, spar(x2), 'İvmeölçer-2')}
+  <text id="v1" class="val" x="${x1}" y="${le(x1) + ch(x1) + 22}" text-anchor="middle"></text>
+  <text id="v2" class="val" x="${x2}" y="${le(x2) + ch(x2) + 22}" text-anchor="middle"></text>
+  <text x="${X1}" y="${le(X1) - 12}" text-anchor="end">${S.span} cm</text>
+  <text x="34" y="${FY - 52}">Önden görünüm · anlık eğilme (ölçeklenmiş)</text>
+  <rect x="${X0 - 16}" y="${FY - 22}" width="16" height="44" rx="3" fill="var(--ink)"/>
+  <polyline id="beam0" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="4 5"/>
+  <polyline id="beam" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>
+  <circle id="bt1" r="6" fill="var(--acc)"/><circle id="bt2" r="6" fill="var(--acc)"/>`;
+  $('twinInfo').textContent = `Üstten görünüm · açıklık ${S.span} cm · veter ${S.chord} cm`;
+}
+
+function levelOf(z) { return z >= S.bad ? 'bad' : z >= S.warn ? 'warn' : 'ok'; }
+function drawTwin() {
+  if (!feat) return;
+  const ref = PROF[0];
+  const z1 = Model.deviation(feat, ref, ['std1']), z2 = Model.deviation(feat, ref, ['std2', 'f2']), zL = Model.deviation(feat, ref, ['dF']);
+  for (const [id, z] of [['n1', z1], ['n2', z2], ['nL', zL]]) {
+    const c = COL[levelOf(z)], g = $(id); if (!g) continue;
+    g.querySelector('.dot').setAttribute('fill', c); g.querySelector('.halo').setAttribute('fill', c);
+    g.querySelector('.halo').setAttribute('r', 15 + Math.min(z, 8) * 1.6);
+  }
+  $('v1').textContent = `σ ${fmt(feat.std1, 3)} g`;
+  $('v2').textContent = `σ ${fmt(feat.std2, 3)} g · ${fmt(feat.f2, 1)} Hz`;
+  $('vL').textContent = `${sgn(feat.dF, 1)} g`;
+  $('hgEnd').setAttribute('stop-opacity', Math.min(0.55, feat.std2 * 2.2).toFixed(2));
+  $('massMk').setAttribute('opacity', (S.src === 'sim' && sim() && sim().cls === 3) ? 1 : 0);
+  // önden eğilme
+  const FY = 312, a = B.n ? B.a2[(B.i - 1 + N) % N] : 0, st = Math.max(0, feat.dF) * 0.4;
+  const pts = [], pts0 = [];
+  for (let k = 0; k <= 30; k++) {
+    const xi = k / 30, ph = xi * xi * (3 - xi) / 2;
+    const x = X0 + (X1 - X0) * xi;
+    pts.push(`${x.toFixed(1)},${(FY + (st - a * 150) * ph).toFixed(1)}`); pts0.push(`${x},${FY}`);
+  }
+  $('beam').setAttribute('points', pts.join(' ')); $('beam0').setAttribute('points', pts0.join(' '));
+  const yAt = cm => { const xi = cm / S.span, ph = xi * xi * (3 - xi) / 2; return FY + (st - a * 150) * ph; };
+  $('bt1').setAttribute('cx', sx(S.x1)); $('bt1').setAttribute('cy', yAt(S.x1));
+  $('bt2').setAttribute('cx', sx(S.x2)); $('bt2').setAttribute('cy', yAt(S.x2));
+}
+
+function drawState() {
+  if (!feat) return;
+  const top = state;
+  $('stateCard').className = 'card state s' + top;
+  $('stName').textContent = C[top].ad;
+  $('stConf').textContent = '%' + Math.round(probs[top] * 100);
+  const s = Math.round((Date.now() - stateSince) / 1000);
+  $('stSince').textContent = s < 60 ? `${s} s önce` : `${Math.floor(s / 60)} dk önce`;
+  $('probs').innerHTML = C.map((c, i) => `<div class="r${i === top ? ' sel' : ''}"><span>${c.ad}</span><div class="bar"><b style="width:${(probs[i] * 100).toFixed(1)}%"></b></div><em>%${Math.round(probs[i] * 100)}</em></div>`).join('');
+  $('models').innerHTML = M.map((m, i) => { const p = modelP[i] || [0, 0, 0, 0], k = p.indexOf(Math.max(...p)); return `<div class="r"><span>${m.kisa}</span><span class="tag">${C[k].kisa}</span><em>%${Math.round(p[k] * 100)}</em></div>`; }).join('');
+  const ref = PROF[0].m;
+  const K = [
+    ['İvmeölçer-1 std. sapma', fmt(feat.std1, 3), 'g', feat.std1 / ref.std1 - 1],
+    ['İvmeölçer-2 std. sapma', fmt(feat.std2, 3), 'g', feat.std2 / ref.std2 - 1],
+    ['Baskın frekans', fmt(feat.f2, 1), 'Hz', feat.f2 / ref.f2 - 1],
+    ['Kök yük farkı ΔF', sgn(feat.dF, 1), 'g', null]
+  ];
+  $('kpis').innerHTML = K.map(k => `<div class="kpi"><span>${k[0]}</span><b>${k[1]} <small>${k[2]}</small></b>${k[3] === null ? `<small>Referans 0 g</small>` : `<small class="${Math.abs(k[3]) < 0.08 ? '' : k[3] > 0 ? 'up' : 'dn'}">Referansa göre %${fmt(Math.abs(k[3] * 100), 1)} ${k[3] >= 0 ? 'yüksek' : 'düşük'}</small>`}</div>`).join('');
+}
+
+// ---------- Kanvas çizimleri ----------
+function prep(cv) {
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = +cv.getAttribute('height');
+  if (!w) return null;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.style.height = h + 'px'; }
+  cv.height = Math.round(h * dpr);
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.font = '12px ' + getComputedStyle(document.body).fontFamily;
+  return { x, w, h };
+}
+function drawTS() {
+  const c = prep($('ts')); if (!c || !B.n) return;
+  const { x, w, h } = c, n = Math.min(B.n, Math.round(S.fs * 6)), L = 64, lane = h / 3;
+  const lanes = [['İvme-1 (iç)', B.a1, COL.c2, 0.35, 'g'], ['İvme-2 (uç)', B.a2, COL.ink, 0.6, 'g'], ['Yük ΔF', B.ld, COL.acc, null, 'g']];
+  lanes.forEach(([lab, arr, col, rng, u], li) => {
+    const y0 = li * lane, mid = y0 + lane / 2;
+    let lo, hi;
+    if (rng) { lo = -rng; hi = rng; } else { lo = Infinity; hi = -Infinity; for (let j = 0; j < n; j++) { const v = arr[(B.i - n + j + N) % N]; if (v < lo) lo = v; if (v > hi) hi = v; } const pad = Math.max(3, (hi - lo) * 0.2); lo -= pad; hi += pad; }
+    x.strokeStyle = COL.line; x.lineWidth = 1; x.beginPath(); x.moveTo(L, y0 + lane - 0.5); x.lineTo(w, y0 + lane - 0.5); x.stroke();
+    x.fillStyle = COL.mut; x.fillText(lab, 0, y0 + 16); x.fillText(fmt(hi, rng ? 2 : 0), 0, y0 + 32); x.fillText(fmt(lo, rng ? 2 : 0), 0, y0 + lane - 6);
+    x.strokeStyle = col; x.lineWidth = 1.4; x.beginPath();
+    for (let j = 0; j < n; j++) {
+      const v = arr[(B.i - n + j + N) % N], px = L + (w - L) * j / (n - 1), py = y0 + 6 + (lane - 12) * (1 - (v - lo) / (hi - lo));
+      j ? x.lineTo(px, py) : x.moveTo(px, py);
+    }
+    x.stroke();
+    const lv = arr[(B.i - 1 + N) % N]; x.fillStyle = COL.ink; x.textAlign = 'right'; x.fillText(`${fmt(lv, rng ? 3 : 1)} ${u}`, w - 4, y0 + 16); x.textAlign = 'left';
+  });
+  x.fillStyle = COL.mut; x.textAlign = 'right'; x.fillText('şimdi', w - 4, h - 4); x.textAlign = 'left'; x.fillText('−6 s', L, h - 4);
+}
+function drawFFT() {
+  const c = prep($('fft')); if (!c || B.n < 512) return;
+  const { x, w, h } = c, L = 46, Bt = 26, ny = S.fs / 2;
+  const s2 = DSP.spectrum(last(B.a2, 512), S.fs), s1 = DSP.spectrum(last(B.a1, 512), S.fs);
+  const db = v => 10 * Math.log10(v + 1e-9), lo = -60, hi = 10;
+  const X = f => L + (w - L - 10) * f / ny, Y = d => 8 + (h - Bt - 8) * (1 - (Math.max(lo, Math.min(hi, d)) - lo) / (hi - lo));
+  x.strokeStyle = COL.line; x.fillStyle = COL.mut; x.lineWidth = 1;
+  for (let f = 0; f <= ny; f += 10) { x.beginPath(); x.moveTo(X(f), 8); x.lineTo(X(f), h - Bt); x.stroke(); x.fillText(f + ' Hz', X(f) - 10, h - 8); }
+  for (let d = lo; d <= hi; d += 20) { x.fillText(d + ' dB', 0, Y(d) + 4); }
+  for (const [sp, col] of [[s1, COL.c2], [s2, COL.ink]]) {
+    x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath();
+    sp.p.forEach((v, k) => { const px = X(k * sp.df), py = Y(db(v)); k ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+  }
+  const pk = DSP.peak(s2, 5, ny / 1.1);
+  x.strokeStyle = COL.acc; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(X(pk.f), 8); x.lineTo(X(pk.f), h - Bt); x.stroke(); x.setLineDash([]);
+  x.fillStyle = COL.acc; x.font = '600 13px ' + getComputedStyle(document.body).fontFamily; x.fillText(`${fmt(pk.f, 1)} Hz`, X(pk.f) + 6, 22);
+}
+function drawTrend() {
+  const c = prep($('ftrend')); if (!c) return;
+  const { x, w, h } = c, L = 46, R = 92;
+  const lo = 18, hi = 32, Y = f => 8 + (h - 30) * (1 - (f - lo) / (hi - lo)), X = i => L + (w - L - R) * i / 59;
+  x.fillStyle = COL.mut; x.strokeStyle = COL.line;
+  for (let f = lo; f <= hi; f += 2) { x.fillText(f + ' Hz', 0, Y(f) + 4); }
+  PROF.forEach((p, i) => { const y = Y(p.m.f2); x.setLineDash([3, 4]); x.beginPath(); x.moveTo(L, y); x.lineTo(w - R, y); x.stroke(); x.setLineDash([]); x.fillText(C[i].kisa, w - R + 6, y + 4); });
+  if (fHist.length > 1) {
+    x.strokeStyle = COL.acc; x.lineWidth = 2; x.beginPath();
+    fHist.forEach((f, i) => { const px = X(60 - fHist.length + i), py = Y(f); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+  }
+  x.fillStyle = COL.mut; x.fillText('15 s önce', L, h - 6); x.textAlign = 'right'; x.fillText('şimdi', w - R, h - 6); x.textAlign = 'left';
+}
+function drawFeat() {
+  if (!feat) return;
+  const ref = PROF[0];
+  $('featTbl').innerHTML = `<thead><tr><th>Öznitelik</th><th>Anlık</th><th>Sağlam referans</th><th>Fark</th><th>Durum</th></tr></thead><tbody>` +
+    Model.FEATS.map(f => { const z = Math.abs(feat[f.k] - ref.m[f.k]) / ref.s[f.k], lv = levelOf(z); return `<tr><td>${f.ad}</td><td class="n">${fmt(feat[f.k], f.d)} ${f.b}</td><td class="n">${fmt(ref.m[f.k], f.d)} ${f.b}</td><td class="n">${sgn(feat[f.k] - ref.m[f.k], f.d)}</td><td><span class="chip ${lv}">${lv === 'ok' ? 'Normal' : lv === 'warn' ? 'Sınırda' : 'Sapma'}</span></td></tr>`; }).join('') + '</tbody>';
+}
+function drawAll() {
+  if (view === 'izleme') { drawTwin(); drawState(); drawTS(); }
+  if (view === 'spektrum') { drawFFT(); drawTrend(); drawFeat(); }
+  if (view === 'analiz') drawScatter();
+}
+
+// ---------- Kaynak yönetimi ----------
+function sim() { return src instanceof Sources.SimSource ? src.sim : null; }
+function setStatus(kind, txt) { $('srcPill').className = 'pill ' + kind; $('srcTxt').textContent = txt; running = kind === 'live'; $('btnRun').textContent = running ? 'Durdur' : 'Başlat'; }
+async function startSource(kind, quiet) {
+  if (src) { try { await src.stop(); } catch (e) {} }
+  B.n = 0; B.i = 0; fHist.length = 0; feat = null;
+  if (kind === 'sim') {
+    src = new Sources.SimSource(onSamples, setStatus, S.fs);
+    const sc = +params.get('senaryo'); if (params.has('senaryo') && sc >= 0 && sc < 4) { src.sim.setClass(sc, true); state = sc; probs = [0, 0, 0, 0]; probs[sc] = 1; }
+    $('exc').checked = true; renderScen();
+    src.prefill(10);
+  } else if (kind === 'serial') src = new Sources.SerialSource(onSamples, setStatus, +S.baud);
+  else src = new Sources.WsSource(onSamples, setStatus, S.ws);
+  $('simbar').hidden = kind !== 'sim';
+  try { await src.start(); if (!quiet) log('g', `${src.name} kaynağı başlatıldı`); $('srcMsg').textContent = ''; }
+  catch (e) { $('srcMsg').textContent = e.message; log('b', e.message); toast(e.message); }
+}
+$('btnRun').onclick = async () => {
+  if (!src) return startSource(S.src);
+  if (running) { await src.stop(); log('w', 'Veri akışı durduruldu'); }
+  else { try { await src.start(); log('g', 'Veri akışı yeniden başlatıldı'); } catch (e) { toast(e.message); } }
+};
+
+// Simülasyon senaryosu
+function renderScen() {
+  const s = sim(); if (!s) return;
+  $('scen').innerHTML = C.map((c, i) => `<button data-c="${i}" class="${s.cls === i ? 'on' : ''}">${c.ad}</button>`).join('');
+}
+$('scen').onclick = e => { const b = e.target.closest('button'); if (!b || !sim()) return; sim().setClass(+b.dataset.c); renderScen(); log('w', `Simülasyon: kanat "${C[+b.dataset.c].ad}" durumuna getirildi`); };
+$('exc').onchange = e => { if (sim()) sim().exc = e.target.checked; };
+
+// ---------- Kayıt ----------
+$('btnRec').onclick = () => {
+  if (!rec) { if (!running) return toast('Önce veri akışını başlatın'); rec = { rows: [], start: new Date() }; $('btnRec').classList.add('on'); $('btnRec').querySelector('span').textContent = 'Kaydı bitir'; log('w', 'Kayıt başladı'); return; }
+  $('btnRec').classList.remove('on'); $('btnRec').querySelector('span').textContent = 'Kaydet';
+  const r = rec; rec = null;
+  if (r.rows.length < S.fs) return toast('Kayıt çok kısa, kaydedilmedi');
+  openDlg(r);
+};
+function openDlg(r) {
+  $('dlgLbl').innerHTML = C.map((c, i) => `<option value="${i}" ${i === state ? 'selected' : ''}>${c.ad}</option>`).join('') + '<option value="-1">Etiketsiz</option>';
+  $('dlgName').value = `Ölçüm ${r.start.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+  $('dlg').hidden = false; $('dlgName').focus();
+  $('dlgForm').onsubmit = e => {
+    e.preventDefault(); $('dlg').hidden = true;
+    RECS.unshift({ id: Date.now(), name: $('dlgName').value.trim() || 'Ölçüm', label: +$('dlgLbl').value, date: r.start.getTime(), fs: S.fs, rows: r.rows });
+    saveRecs(); log('g', `Kayıt saklandı: ${r.rows.length} örnek`); toast('Kayıt saklandı');
+  };
+  $('dlgCancel').onclick = () => { $('dlg').hidden = true; };
+}
+function saveRecs() { if (!store.set('recs', RECS)) toast('Tarayıcı depolama alanı dolu. Eski kayıtları CSV olarak alıp silin.'); renderRecs(); }
+function toCSV(r) { return 'zaman_ms,ivme1_g,ivme2_g,yuk_g\n' + r.rows.map(x => x.join(',')).join('\n'); }
+function renderRecs() {
+  const t = $('recTbl');
+  if (!RECS.length) { t.innerHTML = '<tbody><tr><td>Henüz kayıt yok. Üst çubuktaki "Kaydet" ile ölçüm alın veya CSV içe aktarın.</td></tr></tbody>'; return; }
+  t.innerHTML = '<thead><tr><th>Ad</th><th>Etiket</th><th>Tarih</th><th>Süre</th><th>Örnek</th><th></th></tr></thead><tbody>' + RECS.map(r => `<tr data-id="${r.id}">
+    <td>${esc(r.name)}</td>
+    <td><select data-a="lbl" aria-label="Etiket">${C.map((c, i) => `<option value="${i}" ${r.label === i ? 'selected' : ''}>${c.ad}</option>`).join('')}<option value="-1" ${r.label === -1 ? 'selected' : ''}>Etiketsiz</option></select></td>
+    <td>${new Date(r.date).toLocaleString('tr-TR')}</td><td class="n">${fmt(r.rows.length / r.fs, 1)} s</td><td class="n">${r.rows.length.toLocaleString('tr-TR')}</td>
+    <td><div class="row"><button class="btn" data-a="play">Oynat</button><button class="btn" data-a="csv">CSV indir</button><button class="btn" data-a="copy">Kopyala</button><button class="lnk" data-a="del">Sil</button></div></td></tr>`).join('') + '</tbody>';
+}
+$('recTbl').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.tagName === 'SELECT') return;
+  const r = RECS.find(x => x.id === +b.closest('tr').dataset.id); if (!r) return;
+  const a = b.dataset.a;
+  if (a === 'del') { RECS = RECS.filter(x => x !== r); saveRecs(); }
+  if (a === 'csv') {
+    const fname = r.name.replace(/[^\wçğıöşüÇĞİÖŞÜ -]/g, '') + '.csv';
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads').catch(() => null) : null;
+    if (dl) { try { await dl.save({ filename: fname, data: toCSV(r) }); } catch (er) { toast('İndirme yapılamadı. "Kopyala" ile alabilirsiniz.'); } return; }
+    const u = URL.createObjectURL(new Blob([toCSV(r)], { type: 'text/csv' })), l = document.createElement('a'); l.href = u; l.download = fname; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+  }
+  if (a === 'copy') { try { await navigator.clipboard.writeText(toCSV(r)); toast('CSV panoya kopyalandı'); } catch (er) { toast('Kopyalanamadı'); } }
+  if (a === 'play') {
+    if (src) { try { await src.stop(); } catch (er) {} }
+    B.n = 0; B.i = 0; fHist.length = 0; feat = null;
+    src = new Sources.ReplaySource(onSamples, setStatus, r.rows, r.fs, r.name); $('simbar').hidden = true; src.start(); location.hash = 'izleme';
+    log('g', `Kayıt oynatılıyor: ${r.name}`);
+  }
+};
+$('recTbl').onchange = e => { if (e.target.dataset.a !== 'lbl') return; const r = RECS.find(x => x.id === +e.target.closest('tr').dataset.id); if (r) { r.label = +e.target.value; saveRecs(); } };
+$('csvIn').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rows = (await f.text()).split(/\r?\n/).map(Sources.parseLine).filter(Boolean);
+  e.target.value = '';
+  if (rows.length < 10) return toast('CSV dosyasında geçerli satır bulunamadı');
+  const dt = (rows[rows.length - 1][0] - rows[0][0]) / (rows.length - 1);
+  RECS.unshift({ id: Date.now(), name: f.name.replace(/\.csv$/i, ''), label: -1, date: Date.now(), fs: dt > 0 ? Math.round(1000 / dt) : S.fs, rows });
+  saveRecs(); toast(`${rows.length.toLocaleString('tr-TR')} satır içe aktarıldı`);
+};
+
+// ---------- Kalibrasyon ----------
+function collect(sec, label) {
+  return new Promise((res, rej) => {
+    if (!running) return rej(new Error('Önce veri akışını başlatın'));
+    const need = Math.round(sec * S.fs);
+    const pg = $('calProg'); pg.hidden = false;
+    const t0 = Date.now();
+    const id = setInterval(() => {
+      const p = Math.min(1, (Date.now() - t0) / (sec * 1000));
+      pg.firstElementChild.style.width = (p * 100) + '%'; pg.lastElementChild.textContent = `${label} · ${Math.ceil(sec - p * sec)} s`;
+      if (p >= 1) {
+        clearInterval(id); pg.hidden = true;
+        const k = Math.min(need, B.n);
+        res({ a1: last(B.a1, k), a2: last(B.a2, k), ld: last(B.ld, k) });
+      }
+    }, 100);
+  });
+}
+$('calSteps').onclick = async e => {
+  const b = e.target.closest('[data-cal]'); if (!b) return;
+  const kind = b.dataset.cal, out = $('cr-' + kind);
+  b.disabled = true;
+  try {
+    const s = sim();
+    if (kind === 'zero') {
+      if (s && s.exc) toast('Simülasyon: ofset ölçümü için titreşim uyarımı kapatıldı');
+      if (s) { s.exc = false; $('exc').checked = false; }
+      const d = await collect(10, 'Durgun ölçüm');
+      const m1 = DSP.mean(d.a1), m2 = DSP.mean(d.a2);
+      CAL.off1 += m1; CAL.off2 += m2;
+      out.textContent = `Ofset: İvme-1 ${fmt(CAL.off1, 4)} g · İvme-2 ${fmt(CAL.off2, 4)} g · gürültü σ ${fmt(DSP.std(d.a2), 4)} g`;
+      if (s) { s.exc = true; $('exc').checked = true; }
+    }
+    if (kind === 'tare') {
+      const d = await collect(5, 'Dara'); CAL.tare += DSP.mean(d.ld) / CAL.scale;
+      out.textContent = `Dara: ${fmt(CAL.tare, 2)} (ham birim)`;
+    }
+    if (kind === 'span') {
+      const mass = +$('calMass').value;
+      if (s) s.extraMass = mass;
+      const d = await collect(5, `${mass} g kütle`);
+      if (s) s.extraMass = 0;
+      const m = DSP.mean(d.ld) - (s ? s.cur.dF * CAL.scale : 0);
+      if (Math.abs(m) < mass * 0.2) throw new Error('Kütle algılanmadı. Kütleyi yerleştirip tekrar deneyin.');
+      CAL.scale *= mass / m;
+      out.textContent = `Okunan ${fmt(m, 1)} g → ölçek katsayısı ${fmt(CAL.scale, 4)}`;
+    }
+    if (kind === 'match') {
+      let dev;
+      if (s) { const a = [], c = []; for (let i = 0; i < 1000; i++) { const v = Math.sin(i * 0.37) * 0.15, n = () => (Math.random() - .5) * 0.006; a.push(v + n()); c.push(v * 1.006 + n()); } dev = Math.abs(DSP.std(a) - DSP.std(c)) / DSP.std(a) * 100; await collect(10, 'Eşleştirme'); }
+      else { const d = await collect(10, 'Eşleştirme'); dev = Math.abs(DSP.std(d.a1) - DSP.std(d.a2)) / ((DSP.std(d.a1) + DSP.std(d.a2)) / 2) * 100; }
+      CAL.match = dev;
+      out.innerHTML = `Sapma %${fmt(dev, 2)} · <span class="chip ${dev < 1.5 ? 'ok' : 'bad'}">${dev < 1.5 ? 'Uygun' : 'Yeniden bağlayın'}</span>`;
+    }
+    CAL.date = Date.now(); store.set('cal', CAL); renderCal(); log('g', `Kalibrasyon adımı tamamlandı: ${b.textContent}`);
+  } catch (er) { toast(er.message); out.textContent = er.message; }
+  b.disabled = false;
+};
+function renderCal() {
+  const v = [['İvme-1 ofset', fmt(CAL.off1, 4) + ' g'], ['İvme-2 ofset', fmt(CAL.off2, 4) + ' g'], ['Yük darası', fmt(CAL.tare, 2)], ['Yük ölçek katsayısı', fmt(CAL.scale, 4)], ['Eşleştirme sapması', CAL.match == null ? '—' : '%' + fmt(CAL.match, 2)], ['Son kalibrasyon', CAL.date ? new Date(CAL.date).toLocaleString('tr-TR') : '—']];
+  $('calVals').innerHTML = v.map(x => `<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+  $('profTbl').innerHTML = `<thead><tr><th>Durum</th><th>İvme-1 σ</th><th>İvme-2 σ</th><th>Frekans</th><th>ΔF</th><th></th></tr></thead><tbody>` +
+    PROF.map((p, i) => `<tr><td>${C[i].ad}${p.n ? `<br><small class="muted">${p.n} pencere</small>` : ''}</td><td class="n">${fmt(p.m.std1, 3)}</td><td class="n">${fmt(p.m.std2, 3)}</td><td class="n">${fmt(p.m.f2, 1)}</td><td class="n">${sgn(p.m.dF, 1)}</td><td><button class="btn" data-teach="${i}">Öğret</button></td></tr>`).join('') + '</tbody>';
+}
+$('profTbl').onclick = async e => {
+  const b = e.target.closest('[data-teach]'); if (!b) return;
+  if (!running) return toast('Önce veri akışını başlatın');
+  const c = +b.dataset.teach; b.disabled = true;
+  collector = { list: [] };
+  try { await collect(15, `${C[c].ad} profili`); } catch (er) { toast(er.message); }
+  const L = collector.list; collector = null; b.disabled = false;
+  if (L.length < 10) return toast('Yeterli pencere toplanamadı');
+  const m = {}, s = {};
+  for (const f of Model.FEATS) { const arr = L.map(x => x[f.k]); m[f.k] = DSP.mean(arr); s[f.k] = Math.max(DSP.std(arr), Model.SIG[f.k] * 0.5); }
+  PROF[c] = { m, s, n: L.length }; store.set('profiles', PROF); renderCal(); log('g', `"${C[c].ad}" profili ${L.length} pencereden öğretildi`);
+};
+$('profReset').onclick = () => { PROF = Model.defaultProfiles(); store.set('profiles', PROF); renderCal(); toast('Profiller varsayılana döndü'); };
+
+// ---------- Model analizi ----------
+let AN = null;
+function windowsFromSim(per) {
+  const out = [], L = longLen(), W = Math.round(S.fs);
+  for (let c = 0; c < 4; c++) {
+    const s = new Model.Simulator(S.fs); s.setClass(c, true);
+    for (let i = 0; i < 400; i++) s.next();
+    for (let w = 0; w < per; w++) {
+      const a1 = [], a2 = [], ld = [];
+      for (let i = 0; i < L; i++) { const v = s.next(); a1.push(v[0]); a2.push(v[1]); ld.push(v[2]); }
+      out.push({ c, f: DSP.features(a1.slice(L - W), a2.slice(L - W), ld.slice(L - W), a1, a2, S.fs) });
+    }
+  }
+  return out;
+}
+function windowsFromRecs() {
+  const out = [];
+  for (const r of RECS) {
+    if (r.label < 0) continue;
+    let L = 1; while (L < r.fs * 2.5) L <<= 1; const W = Math.round(r.fs);
+    for (let e = L; e <= r.rows.length; e += W) {
+      const seg = r.rows.slice(e - L, e), a1 = seg.map(x => x[1]), a2 = seg.map(x => x[2]), ld = seg.map(x => x[3]);
+      out.push({ c: r.label, f: DSP.features(a1.slice(L - W), a2.slice(L - W), ld.slice(L - W), a1, a2, r.fs) });
+    }
+  }
+  return out;
+}
+$('anRun').onclick = () => {
+  const ws = $('anSrc').value === 'sim' ? windowsFromSim(50) : windowsFromRecs();
+  if (ws.length < 8) return toast('Analiz için yeterli etiketli kayıt yok');
+  AN = M.map(m => {
+    const cm = [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
+    for (const w of ws) { const p = Model.classify(w.f, PROF, m.f); cm[w.c][p.indexOf(Math.max(...p))]++; }
+    const n = ws.length, acc = cm.reduce((s, r, i) => s + r[i], 0) / n;
+    const f1 = cm.map((r, i) => { const tp = r[i], fp = cm.reduce((s, x, j) => s + (j !== i ? x[i] : 0), 0), fn = r.reduce((s, x, j) => s + (j !== i ? x : 0), 0); return tp ? 2 * tp / (2 * tp + fp + fn) : 0; });
+    return { acc, f1: f1.reduce((a, b) => a + b, 0) / 4, cm };
+  });
+  AN.n = ws.length; AN.ws = ws; renderAn(); log('g', `Model analizi tamamlandı: ${ws.length} pencere`);
+};
+$('anModel').onchange = () => AN && renderAn();
+function drawScatter() {
+  const c = prep($('sc')); if (!c) return;
+  const { x, w, h } = c, L = 52, Bt = 30;
+  const ws = AN && AN.ws ? AN.ws : null;
+  const fx = [18, 32], fy = [-10, 60];
+  const X = v => L + (w - L - 34) * (v - fx[0]) / (fx[1] - fx[0]), Y = v => 10 + (h - Bt - 10) * (1 - (v - fy[0]) / (fy[1] - fy[0]));
+  x.strokeStyle = COL.line; x.fillStyle = COL.mut; x.lineWidth = 1;
+  for (let f = 18; f <= 32; f += 2) { x.beginPath(); x.moveTo(X(f), 10); x.lineTo(X(f), h - Bt); x.stroke(); x.fillText(f + ' Hz', X(f) - 12, h - 10); }
+  for (let v = -10; v <= 60; v += 10) { x.fillText(v + ' g', 0, Y(v) + 4); }
+  if (!ws) { x.fillText('Analiz çalıştırıldığında her pencere burada bir nokta olarak görünür.', L + 10, h / 2); return; }
+  const cols = [COL.ok, COL.ink, COL.bad, COL.acc];
+  for (const p of ws) { x.fillStyle = cols[p.c]; x.globalAlpha = .75; x.beginPath(); x.arc(X(Math.max(fx[0], Math.min(fx[1], p.f.f2))), Y(Math.max(fy[0], Math.min(fy[1], p.f.dF))), 4, 0, 7); x.fill(); }
+  x.globalAlpha = 1;
+}
+function renderAn() {
+  const best = AN.indexOf(AN.reduce((a, b) => b.acc > a.acc ? b : a));
+  $('anBars').innerHTML = AN.map((r, i) => `<div class="r${i === best ? ' best' : ''}"><span>${M[i].ad}</span><div class="bar"><b style="width:${(r.acc * 100).toFixed(1)}%"></b></div><em>%${fmt(r.acc * 100, 1)}</em></div>`).join('') +
+    `<p class="muted small">Makro F1: ${AN.map((r, i) => `${M[i].kisa} ${fmt(r.f1, 2)}`).join(' · ')}<br>Toplam ${AN.n} test penceresi.</p>`;
+  const k = +$('anModel').value, cm = AN[k].cm;
+  $('cmTitle').textContent = `Karışıklık matrisi · ${M[k].ad}`;
+  $('cm').innerHTML = `<thead><tr><th>Gerçek \\ Tahmin</th>${C.map(c => `<th>${c.kisa}</th>`).join('')}</tr></thead><tbody>` +
+    cm.map((r, i) => { const t = r.reduce((a, b) => a + b, 0) || 1; return `<tr><th>${C[i].ad}</th>${r.map((v, j) => `<td class="${i === j ? 'd' : ''}" style="background:color-mix(in srgb,${i === j ? 'var(--acc)' : 'var(--mut)'} ${Math.round(v / t * (i === j ? 55 : 40))}%,transparent)">${v}<br><small>%${fmt(v / t * 100, 0)}</small></td>`).join('')}</tr>`; }).join('') + '</tbody>';
+}
+
+// ---------- Ayarlar ----------
+function renderSettings() {
+  for (const r of document.querySelectorAll('input[name=src]')) r.checked = r.value === S.src;
+  $('sBaud').value = String(S.baud); $('sWs').value = S.ws; $('sSpan').value = S.span; $('sChord').value = S.chord;
+  $('sX1').value = S.x1; $('sX2').value = S.x2; $('sFs').value = S.fs; $('sWarn').value = S.warn; $('sBad').value = S.bad;
+}
+$('srcApply').onclick = () => {
+  S.src = document.querySelector('input[name=src]:checked').value; S.baud = +$('sBaud').value; S.ws = $('sWs').value.trim();
+  store.set('settings', S); startSource(S.src); if (S.src === 'sim') location.hash = 'izleme';
+};
+$('setSave').onclick = () => {
+  const n = id => +$(id).value;
+  if (!(n('sSpan') > 10 && n('sX1') > 0 && n('sX2') > n('sX1') && n('sX2') < n('sSpan'))) return toast('Sensör konumları kanat açıklığı içinde ve sıralı olmalı');
+  Object.assign(S, { span: n('sSpan'), chord: n('sChord'), x1: n('sX1'), x2: n('sX2'), fs: Math.max(20, n('sFs')), warn: n('sWarn'), bad: Math.max(n('sBad'), n('sWarn') + 0.5) });
+  store.set('settings', S); buildWing(); toast('Ayarlar kaydedildi');
+};
+
+// ---------- Başlangıç ----------
+readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+buildWing();
+log('g', 'AeroSense başlatıldı');
+startSource('sim', true).then(() => { if (S.src !== 'sim') { $('srcMsg').textContent = 'Kayıtlı kaynağa bağlanmak için "Bağlan" düğmesine basın.'; } });
+route();
+setInterval(drawAll, 60);
+if (params.get('ornek') === 'kayit' && !RECS.length) {
+  C.forEach((c, k) => { const s = new Model.Simulator(S.fs); s.setClass(k, true); const rows = []; for (let i = 0; i < 15 * S.fs; i++) { const v = s.next(); rows.push([i * 10, +v[0].toFixed(5), +v[1].toFixed(5), +v[2].toFixed(3)]); } RECS.push({ id: Date.now() + k, name: `Örnek ölçüm · ${c.ad}`, label: k, date: Date.now() - (4 - k) * 600000, fs: S.fs, rows }); });
+  saveRecs();
+}
+if (params.get('oto') === 'analiz') setTimeout(() => $('anRun').click(), 300);
+}
+
+</script>
 </body>
 </html>
