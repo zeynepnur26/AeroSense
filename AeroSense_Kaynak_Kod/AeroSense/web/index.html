@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroSense</title>
+<meta name="claude:search" content="AeroSense, model uçak kanadı için web tabanlı yapısal sağlık izleme ve dijital ikiz panelidir. Kullanıcı iki ivmeölçer ve bir yük hücresinden gelen verileri canlı izler, kanat şeması üzerinde sensör durumlarını görür, frekans spektrumunu inceler, kalibrasyon yapar ve kayıtları CSV olarak alır. Alüminyum zeminli, turuncu vurgulu bir ölçüm cihazı ekranına benzer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><path d="M3 24 L22 14 L37 15 L37 18 L22 20 Z" fill="currentColor"/><circle cx="14" cy="19" r="2.6" fill="var(--acc)"/><circle cx="30" cy="16.5" r="2.6" fill="var(--acc)"/><path d="M3 30 Q14 26 20 30 T37 29" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>
+    <div><b>AeroSense</b><span>Kanat yapısal sağlık izleme</span></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a href="#izleme" data-v="izleme">Canlı izleme</a>
+    <a href="#spektrum" data-v="spektrum">Spektrum</a>
+    <a href="#analiz" data-v="analiz">Model analizi</a>
+    <a href="#kalibrasyon" data-v="kalibrasyon">Kalibrasyon</a>
+    <a href="#kayitlar" data-v="kayitlar">Kayıtlar</a>
+    <a href="#ayarlar" data-v="ayarlar">Ayarlar</a>
+  </nav>
+  <div class="ctl">
+    <span class="pill" id="srcPill"><i></i><span id="srcTxt">Simülasyon</span></span>
+    <button id="btnRun" class="btn">Durdur</button>
+    <button id="btnRec" class="btn rec"><i></i><span>Kaydet</span></button>
+  </div>
+</header>
+
+<main>
+<!-- CANLI İZLEME -->
+<section class="view" id="v-izleme">
+  <div class="simbar" id="simbar">
+    <span class="lbl">Simülasyon senaryosu</span>
+    <div class="seg" id="scen"></div>
+    <label class="tog"><input type="checkbox" id="exc" checked> Titreşim uyarımı</label>
+  </div>
+  <div class="livegrid">
+    <div class="card twin">
+      <div class="cardh"><h2>Dijital ikiz</h2><span class="muted" id="twinInfo">Üstten görünüm · açıklık 80 cm</span></div>
+      <svg id="wing" viewBox="0 0 900 350" role="img" aria-label="Kanat dijital ikizi"></svg>
+      <div class="legend"><span><i class="ok"></i>Normal</span><span><i class="warn"></i>Sınır sapma</span><span><i class="bad"></i>Yapısal değişiklik</span></div>
+    </div>
+    <div class="card state" id="stateCard">
+      <span class="muted">Sensör birleştirme kararı</span>
+      <div class="big" id="stName">Sağlam</div>
+      <div class="conf"><span id="stConf">%0</span> güven · <span id="stSince">—</span></div>
+      <div id="probs" class="probs"></div>
+      <h3>Sensör bazlı tahminler</h3>
+      <div id="models" class="models"></div>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <div class="cardh"><h2>Zaman serisi</h2><span class="muted">Son 6 saniye · 100 Hz</span></div>
+    <canvas id="ts" height="330"></canvas>
+  </div>
+  <div class="card">
+    <div class="cardh"><h2>Olay günlüğü</h2><button class="lnk" id="clrLog">Temizle</button></div>
+    <ol id="log" class="log"></ol>
+  </div>
+</section>
+
+<!-- SPEKTRUM -->
+<section class="view" id="v-spektrum">
+  <div class="grid2">
+    <div class="card">
+      <div class="cardh"><h2>Güç spektrumu</h2><span class="muted">FFT · 512 nokta · Hann penceresi</span></div>
+      <canvas id="fft" height="320"></canvas>
+      <div class="legend"><span><i style="background:var(--ink)"></i>İvmeölçer-2 (uç)</span><span><i style="background:var(--c2)"></i>İvmeölçer-1 (iç)</span><span><i style="background:var(--acc)"></i>Baskın tepe</span></div>
+    </div>
+    <div class="card">
+      <div class="cardh"><h2>Baskın frekans eğilimi</h2><span class="muted">Son 60 pencere</span></div>
+      <canvas id="ftrend" height="320"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardh"><h2>Öznitelikler ve referans karşılaştırması</h2><span class="muted">1 s pencere</span></div>
+    <div class="scroll"><table id="featTbl"></table></div>
+  </div>
+</section>
+
+<!-- ANALİZ -->
+<section class="view" id="v-analiz">
+  <div class="card">
+    <div class="cardh"><h2>Tek sensör ve sensör birleştirme karşılaştırması</h2></div>
+    <p class="muted">Seçilen veri kaynağındaki her 1 saniyelik pencere dört modelle ayrı ayrı sınıflandırılır. Sonuçlar doğruluk, makro F1 ve karışıklık matrisi olarak gösterilir.</p>
+    <div class="row">
+      <label>Veri kaynağı
+        <select id="anSrc"><option value="sim">Simülasyon verisi (sınıf başına 50 pencere)</option><option value="rec">Etiketli kayıtlar</option></select>
+      </label>
+      <label>Matris modeli
+        <select id="anModel"><option value="3">Sensör birleştirme</option><option value="0">Yalnızca ivmeölçer-1</option><option value="1">Yalnızca ivmeölçer-2</option><option value="2">Yalnızca yük hücresi</option></select>
+      </label>
+      <button class="btn pri" id="anRun">Analizi çalıştır</button>
+    </div>
+    <div class="grid2 mt">
+      <div><h3>Model doğrulukları</h3><div id="anBars" class="bars"><p class="muted">Henüz analiz yapılmadı.</p></div></div>
+      <div><h3 id="cmTitle">Karışıklık matrisi</h3><div class="scroll"><table id="cm" class="cm"></table></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardh"><h2>Öznitelik uzayı</h2><span class="muted">Yatay: İvmeölçer-2 baskın frekans · Dikey: kök yük farkı ΔF</span></div>
+    <canvas id="sc" height="320"></canvas>
+    <div class="lg"><span><i style="background:var(--ok)"></i>Sağlam</span><span><i style="background:var(--ink)"></i>Ara parça</span><span><i style="background:var(--bad)"></i>Gevşek bağlantı</span><span><i style="background:var(--acc)"></i>Ek kütle</span></div>
+  </div>
+</section>
+
+<!-- KALİBRASYON -->
+<section class="view" id="v-kalibrasyon">
+  <div class="grid2">
+    <div class="card">
+      <div class="cardh"><h2>Kalibrasyon adımları</h2></div>
+      <ol class="steps" id="calSteps">
+        <li><b>Sıfır ofset</b><p>Titreşim kaynağı kapalıyken iki ivmeölçerin eksen sapmasını 10 saniyelik durgun ölçümle sıfırlar.</p><button class="btn" data-cal="zero">Ofseti ölç</button><span class="res" id="cr-zero"></span></li>
+        <li><b>Dara</b><p>Kanat boşta iken yük hücresinin dara değerini alır.</p><button class="btn" data-cal="tare">Dara al</button><span class="res" id="cr-tare"></span></li>
+        <li><b>Bilinen kütle doğrulama</b><p>Standart kütleyi yerleştirin ve değerini girin. Ölçek katsayısı hesaplanır.</p><div class="row"><select id="calMass"><option>50</option><option>100</option><option>200</option></select><span>g</span><button class="btn" data-cal="span">Doğrula</button></div><span class="res" id="cr-span"></span></li>
+        <li><b>İvmeölçer eşleştirme</b><p>İki sensörü aynı noktaya yan yana bağlayın. Aynı uyarım altındaki sapma yüzdesi ölçülür; hedef %1,5 altı.</p><button class="btn" data-cal="match">Eşleştirmeyi ölç</button><span class="res" id="cr-match"></span></li>
+      </ol>
+      <div class="prog" id="calProg" hidden><div></div><span></span></div>
+    </div>
+    <div class="card">
+      <div class="cardh"><h2>Durum profilleri</h2><button class="lnk" id="profReset">Varsayılana dön</button></div>
+      <p class="muted">Kanadı ilgili duruma getirip "Öğret" düğmesine basın. 15 saniyelik ölçümün ortalaması o durumun profili olur.</p>
+      <div class="scroll"><table id="profTbl"></table></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardh"><h2>Geçerli kalibrasyon değerleri</h2></div>
+    <div class="kv" id="calVals"></div>
+  </div>
+</section>
+
+<!-- KAYITLAR -->
+<section class="view" id="v-kayitlar">
+  <div class="card">
+    <div class="cardh"><h2>Ölçüm kayıtları</h2>
+      <label class="btn file">CSV içe aktar<input type="file" id="csvIn" accept=".csv,text/csv" hidden></label>
+    </div>
+    <div class="scroll"><table id="recTbl" class="stack"></table></div>
+    <p class="muted small">Kayıtlar bu tarayıcıda saklanır. CSV biçimi: zaman_ms, ivme1_g, ivme2_g, yuk_g.</p>
+  </div>
+</section>
+
+<!-- AYARLAR -->
+<section class="view" id="v-ayarlar">
+  <div class="grid2">
+    <div class="card">
+      <div class="cardh"><h2>Veri kaynağı</h2></div>
+      <div class="opts" id="srcOpts">
+        <label><input type="radio" name="src" value="sim" checked><span><b>Simülasyon</b>Donanım olmadan arayüzü dener.</span></label>
+        <label><input type="radio" name="src" value="serial"><span><b>USB seri port</b>ESP32 kartı USB ile bağlı. Chrome veya Edge gerekir.</span></label>
+        <label><input type="radio" name="src" value="ws"><span><b>Wi-Fi (WebSocket)</b>Kart ile aynı ağda olun.</span></label>
+      </div>
+      <div class="form">
+        <label>Baud hızı<select id="sBaud"><option>115200</option><option>230400</option><option>921600</option></select></label>
+        <label>WebSocket adresi<input id="sWs" value="ws://192.168.4.1:81/"></label>
+      </div>
+      <button class="btn pri" id="srcApply">Bağlan</button>
+      <p class="small muted" id="srcMsg"></p>
+    </div>
+    <div class="card">
+      <div class="cardh"><h2>Kanat ve sensör yerleşimi</h2></div>
+      <div class="form">
+        <label>Kanat açıklığı (cm)<input id="sSpan" type="number" value="80"></label>
+        <label>Veter uzunluğu (cm)<input id="sChord" type="number" value="18"></label>
+        <label>İvmeölçer-1 konumu (cm)<input id="sX1" type="number" value="20"></label>
+        <label>İvmeölçer-2 konumu (cm)<input id="sX2" type="number" value="65"></label>
+        <label>Örnekleme hızı (Hz)<input id="sFs" type="number" value="100"></label>
+      </div>
+      <div class="cardh mt"><h2>Uyarı eşikleri</h2></div>
+      <div class="form">
+        <label>Sarı uyarı (σ sapma)<input id="sWarn" type="number" step="0.5" value="2.5"></label>
+        <label>Kırmızı uyarı (σ sapma)<input id="sBad" type="number" step="0.5" value="4"></label>
+      </div>
+      <button class="btn pri" id="setSave">Kaydet</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="dlg" hidden>
+  <form class="card" id="dlgForm">
+    <h2>Kaydı adlandır</h2>
+    <label>Kayıt adı<input id="dlgName" required></label>
+    <label>Kanat durumu etiketi<select id="dlgLbl"></select></label>
+    <div class="row end"><button type="button" class="btn" id="dlgCancel">Vazgeç</button><button class="btn pri">Kaydet</button></div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="assets/dsp.js"></script>
+<script src="assets/model.js"></script>
+<script src="assets/sources.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

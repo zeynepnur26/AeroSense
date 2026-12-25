@@ -1,0 +1,268 @@
+=====================================================================
+  AeroSense - Kanat Yapısal Sağlık İzleme ve Dijital İkiz Paneli
+  Kurulum ve Kullanım Kılavuzu
+=====================================================================
+
+İÇİNDEKİLER
+  1. Paket içeriği
+  2. Hızlı başlangıç (donanım olmadan)
+  3. Gereksinimler
+  4. Donanım bağlantıları
+  5. ESP32 yazılımının yüklenmesi
+  6. Uygulamanın donanıma bağlanması
+  7. Ekranlar ve kullanım
+  8. Veri biçimi
+  9. Sık karşılaşılan sorunlar
+
+
+---------------------------------------------------------------------
+1. PAKET İÇERİĞİ
+---------------------------------------------------------------------
+
+  AeroSense/
+  |-- KURULUM.txt                    Bu dosya
+  |-- AeroSense.html                 Tek dosyalık uygulama (çift tıklayıp açın)
+  |-- web/                           Uygulamanın düzenlenebilir kaynak kodu
+  |   |-- index.html                 Sayfa yapısı
+  |   `-- assets/
+  |       |-- style.css              Görünüm
+  |       |-- dsp.js                 Sinyal işleme (FFT, öznitelikler)
+  |       |-- model.js               Durum profilleri, sınıflandırıcı, simülatör
+  |       |-- sources.js             Veri kaynakları (simülasyon, USB, Wi-Fi, oynatma)
+  |       `-- app.js                 Arayüz ve uygulama mantığı
+  |-- firmware/
+  |   `-- aerosense_esp32/
+  |       `-- aerosense_esp32.ino    ESP32 veri toplama yazılımı
+  |-- ornek_veri/
+  |   `-- ornek_olcum_saglam.csv     İçe aktarma denemesi için örnek kayıt
+  `-- araclar/
+      `-- tek_dosya_olustur.py       web/ klasöründen AeroSense.html üretir
+
+
+---------------------------------------------------------------------
+2. HIZLI BAŞLANGIÇ (DONANIM OLMADAN)
+---------------------------------------------------------------------
+
+  1) AeroSense.html dosyasına çift tıklayın. Uygulama varsayılan
+     tarayıcınızda açılır. İnternet bağlantısı gerekmez.
+  2) Uygulama simülasyon modunda başlar. "Canlı izleme" ekranının
+     üstündeki düğmelerle kanat durumunu değiştirin:
+       Sağlam / Ara parça / Gevşek bağlantı / Ek kütle
+  3) Kanat üzerindeki sensör düğümlerinin renk değiştirdiğini ve sağdaki
+     kararın birkaç saniye içinde güncellendiğini izleyin.
+
+  Kaynak koddan çalıştırmak isterseniz web/index.html dosyasını açmanız
+  yeterlidir; iki dosya aynı uygulamadır.
+
+
+---------------------------------------------------------------------
+3. GEREKSİNİMLER
+---------------------------------------------------------------------
+
+  Yazılım
+    - Google Chrome veya Microsoft Edge (sürüm 89 ve üzeri).
+      USB seri bağlantı (Web Serial) yalnızca bu tarayıcılarda çalışır.
+      Simülasyon, kayıt ve analiz ekranları tüm güncel tarayıcılarda çalışır.
+    - Arduino IDE 2.x
+    - Arduino IDE içinde "esp32 by Espressif Systems" kart paketi
+    - Arduino kütüphaneleri (Araçlar > Kütüphaneleri Yönet):
+        * HX711       (yazar: Bogdan Necula)
+        * WebSockets  (yazar: Markus Sattler)  -> yalnızca Wi-Fi için
+
+  Donanım
+    - ESP32-WROOM-32 geliştirme kartı
+    - 2 adet MPU6050 ivmeölçer/jiroskop modülü
+    - 5 kg yük hücresi (load cell) ve HX711 modülü
+    - MicroSD kart modülü ve FAT32 biçimli MicroSD kart (isteğe bağlı)
+    - Veri aktarabilen USB kablosu
+
+
+---------------------------------------------------------------------
+4. DONANIM BAĞLANTILARI
+---------------------------------------------------------------------
+
+  Bileşen              Modül pini      ESP32 pini
+  -------------------  --------------  ----------------
+  MPU6050 - İvme-1     VCC             3V3
+  (kök tarafı, 0x68)   GND             GND
+                       SDA             GPIO 21
+                       SCL             GPIO 22
+                       AD0             GND   (adres 0x68)
+
+  MPU6050 - İvme-2     VCC             3V3
+  (uç tarafı, 0x69)    GND             GND
+                       SDA             GPIO 21 (ortak hat)
+                       SCL             GPIO 22 (ortak hat)
+                       AD0             3V3   (adres 0x69)
+
+  HX711                VCC             3V3
+                       GND             GND
+                       DT              GPIO 16
+                       SCK             GPIO 4
+  Yük hücresi -> HX711 Kırmızı E+, Siyah E-, Beyaz A-, Yeşil A+
+
+  MicroSD modülü       VCC             5V (modül 5V ise) / 3V3
+                       GND             GND
+                       CS              GPIO 5
+                       MOSI            GPIO 23
+                       MISO            GPIO 19
+                       SCK             GPIO 18
+
+  Yerleşim: İvme-1 kökten 20 cm, İvme-2 kökten 65 cm uzaklıkta, kanadın
+  ana kirişi (spar) üzerine sabitlenir. Yük hücresi kök mesnedinin altına
+  yerleştirilir. Farklı konum kullanırsanız uygulamada Ayarlar ekranından
+  değerleri güncelleyin.
+
+
+---------------------------------------------------------------------
+5. ESP32 YAZILIMININ YÜKLENMESİ
+---------------------------------------------------------------------
+
+  1) Arduino IDE'yi açın. Dosya > Tercihler > "Ek kart yöneticisi
+     adresleri" alanına Espressif'in ESP32 adresini ekleyin ve
+     Araçlar > Kart > Kart Yöneticisi'nden "esp32" paketini kurun.
+  2) Bölüm 3'teki kütüphaneleri kurun.
+  3) firmware/aerosense_esp32/aerosense_esp32.ino dosyasını açın.
+  4) Dosyanın başındaki ayarları gerekirse değiştirin:
+       WIFI_ETKIN  1 / 0   Wi-Fi WebSocket yayını açık / kapalı
+       SD_ETKIN    1 / 0   SD kart kaydı açık / kapalı
+       AP_ADI, AP_SIFRE    Kartın oluşturacağı Wi-Fi ağının adı ve şifresi
+       YUK_OLCEK           Yük hücresi ölçek katsayısı
+  5) Araçlar > Kart: "ESP32 Dev Module", Araçlar > Port: kartın portu.
+  6) "Yükle" düğmesine basın. Yükleme başlamazsa kart üzerindeki BOOT
+     düğmesini basılı tutun.
+  7) Araçlar > Seri Monitör'ü 115200 baud ile açın. "zaman_ms,ivme1_g,..."
+     başlığından sonra virgülle ayrılmış satırlar akmalıdır.
+     ÖNEMLİ: Uygulamayı bağlamadan önce Seri Monitör'ü kapatın; port
+     aynı anda iki program tarafından kullanılamaz.
+
+  Açılışta kart 3 saniye boyunca ivmeölçer ofsetini ölçer ve yük
+  hücresinin darasını alır. Bu sırada titreşim kaynağını kapalı tutun.
+
+  Seri komutlar (Seri Monitör'den tek harf gönderin):
+    z  ivmeölçer sıfır ofsetini yeniden ölç
+    t  yük hücresi darasını al
+    k  100 g kütle ile ölçek katsayısını doğrula
+    s  SD kart kaydını başlat / durdur  (dosyalar: olcum_001.csv, ...)
+
+
+---------------------------------------------------------------------
+6. UYGULAMANIN DONANIMA BAĞLANMASI
+---------------------------------------------------------------------
+
+  Donanıma bağlanırken uygulamayı bilgisayarınızdaki AeroSense.html
+  dosyasından açın. Çevrim içi bağlantı (paylaşılan link) yalnızca
+  simülasyon, kayıt içe aktarma ve analiz için kullanılır; tarayıcı
+  güvenliği nedeniyle karta oradan bağlanılamaz.
+
+  A) USB seri port ile
+     1) ESP32'yi USB ile bilgisayara bağlayın.
+     2) Uygulamada Ayarlar > Veri kaynağı > "USB seri port" seçin,
+        baud hızını 115200 bırakın.
+     3) "Bağlan" düğmesine basın, açılan pencereden kartın portunu
+        seçin (ör. "CP2102" veya "USB Serial").
+     4) Üst çubuktaki durum göstergesi yeşile döner.
+
+  B) Wi-Fi ile
+     1) Kart açıldığında "AeroSense" adlı bir Wi-Fi ağı yayınlar
+        (şifre: aerosense123). Bilgisayarı bu ağa bağlayın.
+     2) Ayarlar > Veri kaynağı > "Wi-Fi (WebSocket)" seçin.
+        Adres: ws://192.168.4.1:81/
+     3) "Bağlan" düğmesine basın.
+
+
+---------------------------------------------------------------------
+7. EKRANLAR VE KULLANIM
+---------------------------------------------------------------------
+
+  Canlı izleme
+    - Dijital ikiz: kanat üzerinde İvmeölçer-1, İvmeölçer-2 ve yük hücresi.
+      Yeşil = normal, sarı = sınır sapma, kırmızı = yapısal değişiklik.
+      Alt kısımda kanadın önden anlık eğilmesi gösterilir.
+    - Sensör birleştirme kararı: dört durumun olasılıkları ve her sensörün
+      tek başına yaptığı tahmin.
+    - Göstergeler, 6 saniyelik zaman serisi ve olay günlüğü.
+
+  Spektrum
+    - İki ivmeölçerin güç spektrumu, baskın frekans ve eğilim grafiği.
+    - Öznitelik tablosu: anlık değerlerin sağlam referansa göre farkı.
+
+  Model analizi
+    - "Analizi çalıştır" ile tek sensörlü üç model ve sensör birleştirme
+      modeli karşılaştırılır. Veri kaynağı olarak simülasyon veya
+      etiketli kayıtlarınız seçilebilir.
+    - Karışıklık matrisi ve öznitelik uzayı grafiği gösterilir.
+
+  Kalibrasyon (önerilen sıra)
+    1) Sıfır ofset  : titreşim kaynağı kapalıyken 10 s ölçüm.
+    2) Dara         : kanat boştayken yük hücresi sıfırlanır.
+    3) Bilinen kütle: 50 / 100 / 200 g kütleyi yerleştirip "Doğrula".
+    4) Eşleştirme   : iki ivmeölçeri yan yana bağlayıp sapmayı ölçün
+                      (hedef %1,5 altı).
+    5) Durum profilleri: kanadı her duruma getirip ilgili satırda
+       "Öğret" düğmesine basın (15 s). Böylece karar modülü kendi
+       düzeneğinize göre ayarlanır. "Varsayılana dön" fabrika
+       değerlerini geri yükler.
+
+  Kayıtlar
+    - Üst çubuktaki "Kaydet" ile kaydı başlatın, tekrar basarak bitirin;
+      kayda ad ve kanat durumu etiketi verin.
+    - Oynat: kaydı canlı izleme ekranında yeniden oynatır.
+    - CSV indir / Kopyala: kaydı dışa aktarır.
+    - CSV içe aktar: SD karttaki olcum_xxx.csv dosyalarını yükler.
+      İçe aktarılan kayda tablodan etiket verin; etiketli kayıtlar
+      Model analizi ekranında kullanılabilir.
+    - Kayıtlar tarayıcıda saklanır; tarayıcı verisini silmek kayıtları
+      da siler. Önemli kayıtları CSV olarak yedekleyin.
+
+  Ayarlar
+    - Veri kaynağı, kanat açıklığı, sensör konumları, örnekleme hızı
+      ve sarı/kırmızı uyarı eşikleri (σ cinsinden).
+
+
+---------------------------------------------------------------------
+8. VERİ BİÇİMİ
+---------------------------------------------------------------------
+
+  Her satır bir örnektir (100 Hz):
+
+    zaman_ms,ivme1_g,ivme2_g,yuk_g
+    1520,0.0312,-0.0874,0.41
+    1530,0.0405,-0.1022,0.38
+
+  Ayırıcı olarak virgül, noktalı virgül veya sekme kabul edilir.
+  "#" ile başlayan satırlar ve başlık satırı yok sayılır.
+
+
+---------------------------------------------------------------------
+9. SIK KARŞILAŞILAN SORUNLAR
+---------------------------------------------------------------------
+
+  "Bu tarayıcı Web Serial desteklemiyor"
+    -> Chrome veya Edge kullanın, dosyayı bilgisayardan açın.
+
+  Port listesinde kart görünmüyor
+    -> Veri aktaran bir USB kablosu kullanın, CP210x veya CH340 USB
+       sürücüsünü kurun, Arduino Seri Monitör'ü kapatın.
+
+  Grafikler düz çizgi
+    -> MPU6050 adreslerini (AD0 pini) ve SDA/SCL bağlantılarını
+       kontrol edin. Seri Monitör'de değerlerin değiştiğini doğrulayın.
+
+  Yük değeri sürekli kayıyor
+    -> Yük hücresi vidalarını sıkın, birkaç dakika ısınmasını bekleyin,
+       Kalibrasyon > Dara adımını tekrarlayın.
+
+  Durum sürekli yanlış görünüyor
+    -> Kalibrasyon > Durum profilleri bölümünde dört durumu kendi
+       düzeneğinizde yeniden öğretin.
+
+  Wi-Fi bağlanmıyor
+    -> Bilgisayarın "AeroSense" ağına bağlı olduğundan ve adresin
+       ws://192.168.4.1:81/ olduğundan emin olun.
+
+
+---------------------------------------------------------------------
+Uygulamayı düzenledikten sonra tek dosya üretmek için (Python 3):
+    python araclar/tek_dosya_olustur.py web AeroSense.html
+---------------------------------------------------------------------
